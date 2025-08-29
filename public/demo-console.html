@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPAR API Demo Console</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .demo-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        button { background: #0070f3; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; margin: 5px; }
+        button:hover { background: #0051a2; }
+        .output { background: #f5f5f5; padding: 10px; border-radius: 5px; margin: 10px 0; white-space: pre-wrap; }
+        .success { border-left: 4px solid #4caf50; }
+        .error { border-left: 4px solid #f44336; }
+    </style>
+</head>
+<body>
+    <h1>🚀 SUPAR Payment Scheduling - Demo Console</h1>
+    <p><strong>Server:</strong> <span id="serverUrl">http://localhost:3002</span></p>
+
+    <div class="demo-section">
+        <h2>📋 1. View Existing Schedules</h2>
+        <button onclick="getSchedules()">Get All Schedules</button>
+        <div id="schedules-output" class="output"></div>
+    </div>
+
+    <div class="demo-section">
+        <h2>⚡ 2. Check Account Balances</h2>
+        <button onclick="checkBalance('TANESCO', '1234567890')">Check TANESCO Balance</button>
+        <button onclick="checkBalance('Vodacom', '+255123456789')">Check Vodacom Balance</button>
+        <button onclick="checkBalance('DAWASCO', 'DWS123456')">Check DAWASCO Balance</button>
+        <div id="balance-output" class="output"></div>
+    </div>
+
+    <div class="demo-section">
+        <h2>📅 3. Create New Schedule</h2>
+        <button onclick="createElectricitySchedule()">Create Electricity Schedule</button>
+        <button onclick="createInternetSchedule()">Create Internet Schedule</button>
+        <button onclick="createFuelSchedule()">Create Fuel Schedule</button>
+        <div id="create-output" class="output"></div>
+    </div>
+
+    <div class="demo-section">
+        <h2>🔔 4. Notification System</h2>
+        <p>Notifications are sent via Briq SMS API when:</p>
+        <ul>
+            <li>Schedule is created</li>
+            <li>Balance falls below threshold</li>
+            <li>Payment is processed</li>
+            <li>Payment fails</li>
+        </ul>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3002/api';
+
+        async function apiCall(endpoint, method = 'GET', data = null) {
+            try {
+                const options = {
+                    method,
+                    headers: { 'Content-Type': 'application/json' }
+                };
+                if (data) options.body = JSON.stringify(data);
+
+                const response = await fetch(`${API_BASE}${endpoint}`, options);
+                const result = await response.json();
+                return { success: response.ok, data: result };
+            } catch (error) {
+                return { success: false, error: error.message };
+            }
+        }
+
+        function displayOutput(elementId, result, title) {
+            const element = document.getElementById(elementId);
+            const timestamp = new Date().toLocaleTimeString();
+            const className = result.success ? 'success' : 'error';
+            
+            element.innerHTML = `<div class="${className}">
+                <strong>[${timestamp}] ${title}</strong>
+                ${JSON.stringify(result.data || result.error, null, 2)}
+            </div>` + element.innerHTML;
+        }
+
+        async function getSchedules() {
+            const result = await apiCall('/schedule/create');
+            displayOutput('schedules-output', result, 'Get Schedules');
+        }
+
+        async function checkBalance(provider, accountNumber) {
+            const result = await apiCall('/balance/check', 'POST', { provider, accountNumber });
+            displayOutput('balance-output', result, `Check ${provider} Balance`);
+        }
+
+        async function createElectricitySchedule() {
+            const scheduleData = {
+                type: 'electricity',
+                title: 'Demo Electricity Bill',
+                provider: 'TANESCO',
+                accountNumber: '9876543210',
+                amount: 75000,
+                frequency: 'when_low',
+                threshold: 15000,
+                notificationSettings: {
+                    beforePayment: true,
+                    afterPayment: true,
+                    lowBalance: true
+                }
+            };
+            const result = await apiCall('/schedule/create', 'POST', scheduleData);
+            displayOutput('create-output', result, 'Create Electricity Schedule');
+        }
+
+        async function createInternetSchedule() {
+            const scheduleData = {
+                type: 'internet',
+                title: 'Demo Airtel Data',
+                provider: 'Airtel',
+                accountNumber: '+255987654321',
+                amount: 20000,
+                frequency: 'monthly',
+                notificationSettings: {
+                    beforePayment: true,
+                    afterPayment: true,
+                    lowBalance: false
+                }
+            };
+            const result = await apiCall('/schedule/create', 'POST', scheduleData);
+            displayOutput('create-output', result, 'Create Internet Schedule');
+        }
+
+        async function createFuelSchedule() {
+            const scheduleData = {
+                type: 'fuel',
+                title: 'Demo Shell Fuel Card',
+                provider: 'Shell',
+                accountNumber: 'SHELL123456',
+                amount: 150000,
+                frequency: 'weekly',
+                notificationSettings: {
+                    beforePayment: true,
+                    afterPayment: true,
+                    lowBalance: true
+                }
+            };
+            const result = await apiCall('/schedule/create', 'POST', scheduleData);
+            displayOutput('create-output', result, 'Create Fuel Schedule');
+        }
+
+        // Auto-load schedules on page load
+        window.onload = () => {
+            getSchedules();
+        };
+    </script>
+</body>
+</html>
